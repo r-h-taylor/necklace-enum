@@ -36,7 +36,7 @@ def report(name, ok, detail=""):
     print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f"  ({detail})" if detail else ""), flush=True)
 
 
-# ---------------------------------------------------------------- 1. published counts
+# 1. published counts
 # Hart & Forcade, Phys. Rev. B 77, 224115 (2008): Tables IV-VII (label exchange, every species present)
 FCC_SUPER = [1, 2, 3, 7, 5, 10, 7, 20, 14, 18]
 FCC2 = [2, 3, 12, 14, 50, 52, 229, 252, 685, 682, 3875, 2624, 9628, 16584, 49764, 42135,
@@ -61,7 +61,7 @@ def check_published(full):
            te.count_structures(te.sc(2), list(SC2), label_exchange=True) == SC2)
 
 
-# ---------------------------------------------------------------- 2. brute force
+# 2. brute force
 def check_brute_force(full):
     print("2. Structure-by-structure comparison with an independent brute-force code")
     from brute import brute, canon, check_superlattices, label_group, to_cell_labeling
@@ -92,7 +92,7 @@ def check_brute_force(full):
         report(tag, ok, f"{total} structures")
 
 
-# ---------------------------------------------------------------- 3. export
+# 3. export
 def check_export(full):
     print("3. Exported crystals are primitive in their own cells and pairwise distinct")
     try:
@@ -121,7 +121,7 @@ def check_export(full):
                f"{len(structs)} structures")
 
 
-# ---------------------------------------------------------------- 4. counts against the 2008 algorithm (reimplementation)
+# 4. counts against the 2008 algorithm (reimplementation)
 def check_reference(full):
     print("4. Counts against our reimplementation of the table-based Hart & Forcade (2008) algorithm")
     print("   (tests/hart_forcade.py; not enumlib; all compositions, label exchange)")
@@ -133,7 +133,7 @@ def check_reference(full):
         P = te.fcc(k)
         name = f"fcc {'binary' if k == 2 else 'ternary'}, n={n}"
         if 8 * k ** n > 2e9:
-            continue                                      # the reference needs 8 k^n bytes
+            continue  # the reference needs 8 k^n bytes
         ours = te.count_structures(P, n, label_exchange=True)[n]
         ref = hf.count_structures(P, n)
         report(name, ref == ours, f"{ours:,d} structures" + ("" if ref == ours else f", reference {ref:,d}"))

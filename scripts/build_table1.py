@@ -41,7 +41,7 @@ def num(tok):
     try:
         return float(tok.replace(",", ""))
     except ValueError:
-        return None                                   # "timeout", "-"
+        return None  # "timeout", "-"
 
 
 def fmt(x):

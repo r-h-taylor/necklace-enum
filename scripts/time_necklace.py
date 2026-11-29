@@ -59,7 +59,7 @@ def main():
         count = lambda: te.count_structures(P, n, **kw)[n]
         arrays = lambda: sum(lab.shape[0] for _, lab in te.enumerate_labelings(P, n, copy=True, **kw))
         objects = lambda: sum(1 for _ in te.enumerate_structures(P, n, degeneracy=False, **kw))
-        count()                                                  # warm-up / compilation
+        count()  # warm-up / compilation
         c, tc = None, None
         for _ in range(3):
             c, t = timed(count, a.cooldown)

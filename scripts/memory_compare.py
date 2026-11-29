@@ -144,7 +144,7 @@ def enumlib_run(enumx, parent, n, k, comp, timeout):
 def fmt(r):
     mem, wall, status, _ = r
     if status == "out of memory":
-        return f"{'OOM' if mem is None else f'OOM {mem:.1f}':>14s}"   # peak before the failure, if known
+        return f"{'OOM' if mem is None else f'OOM {mem:.1f}':>14s}"  # peak before the failure, if known
     if status != "ok":
         return f"{status[:13]:>14s}"
     return f"{mem:7.3f} ({wall:5.0f}s)" if wall is not None else f"{mem:7.3f}       "

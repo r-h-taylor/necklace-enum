@@ -37,7 +37,7 @@ def test_labelings_match_structures(make, sizes, comp, lx, batch, monkeypatch):
         assert labs.ndim == 2 and not labs.flags.writeable
         rows.extend((H, r) for r in labs)
     got = as_set(rows)
-    assert len(rows) == len(got) == len(ref)            # no duplicates, nothing missing
+    assert len(rows) == len(got) == len(ref)  # no duplicates, nothing missing
     assert got == ref
     cnt = te.count_structures(P, sizes, composition=comp, label_exchange=lx)
     assert len(rows) == sum(cnt.values())
@@ -57,6 +57,6 @@ def test_copy_gives_every_superlattice_its_own_rows():
     copied = [(H.tobytes(), lab) for H, lab in te.enumerate_labelings(P, 8, copy=True)]
     assert [h for h, _ in shared] == [h for h, _ in copied]
     assert all((a == b).all() for (_, a), (_, b) in zip(shared, copied))
-    assert len({id(lab) for _, lab in copied}) == len(copied)          # no array is shared
+    assert len({id(lab) for _, lab in copied}) == len(copied)  # no array is shared
     assert all(lab.flags.writeable for _, lab in copied)
-    assert len({id(lab) for _, lab in shared}) < len(shared)           # the default does share
+    assert len({id(lab) for _, lab in shared}) < len(shared)  # the default does share

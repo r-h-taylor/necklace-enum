@@ -26,7 +26,6 @@ def rule(title):
     print("\n" + "=" * 78 + f"\n{title}\n" + "=" * 78)
 
 
-# --------------------------------------------------------------------------------------
 rule("1. Write a struct_enum.out file: binary fcc, cells of 1-6 atoms")
 P = te.fcc(2)
 path = os.path.join(OUT, "fcc_binary_struct_enum.out")
@@ -42,7 +41,6 @@ for l in lines[start + 1:start + 9]:
     print("   " + l)
 print("   ...")
 
-# --------------------------------------------------------------------------------------
 rule("2. What one row means")
 header, rows = te.read_struct_enum(path)
 r = next(r for r in rows if r["n"] == 4 and r["labeling"].count("1") == 2)
@@ -59,7 +57,6 @@ print(f"""Structure #{rows.index(r) + 1}, a 4-atom cell with labeling {r['labeli
 The atom at lattice point z sits at group address g = L z mod D, and its type is the
 digit of the labeling at position  g1*d2*d3 + g2*d3 + g3  (enumlib's rule).""")
 
-# --------------------------------------------------------------------------------------
 rule("3. Degeneracies add up")
 by_n = collections.defaultdict(lambda: [0, 0])
 for r in rows:
@@ -71,7 +68,6 @@ print(f"   {'n':>3} {'structures':>11} {'sum of Totdegn':>15}")
 for k_, (cnt, tot) in sorted(by_n.items()):
     print(f"   {k_:>3} {cnt:>11} {tot:>15}")
 
-# --------------------------------------------------------------------------------------
 rule("4. Drop-in for enumlib's enum.x: read a struct_enum.in, write struct_enum.out")
 inp = """fcc
 bulk
@@ -101,7 +97,6 @@ c = collections.Counter(r["n"] for r in rows2)
 print("   per cell size:", dict(sorted(c.items())))
 print("   on the command line:  cd", d, "&& necklace-enum enumlib")
 
-# --------------------------------------------------------------------------------------
 rule("5. Other parents: hcp with a restricted site")
 H = te.hcp(["Li", "Vac", "Co"], allowed=[{"Li", "Vac"}, {"Co", "Vac"}])
 path3 = os.path.join(OUT, "hcp_restricted_struct_enum.out")
@@ -113,7 +108,6 @@ for l in lines:
     if "d-vector" in l:
         print("   " + l)
 
-# --------------------------------------------------------------------------------------
 rule("6. From a row back to a crystal")
 try:
     import ase  # noqa: F401

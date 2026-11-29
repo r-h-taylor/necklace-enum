@@ -31,7 +31,7 @@ class Parent:
         self.k = len(self.species)
         if self.k < 2:
             raise ValueError("need at least two species")
-        self.A = np.array(lattice, dtype=float).T          # columns = vectors
+        self.A = np.array(lattice, dtype=float).T  # columns = vectors
         self.Ainv = np.linalg.inv(self.A)
         self.basis = [np.array(x, dtype=float) for x in basis]
         self.d = len(self.basis)
@@ -92,7 +92,7 @@ class Parent:
         return f"Parent(d={self.d}, species={self.species}, {len(self.ops)} space-group operations)"
 
 
-# ---------------------------------------------------------------- common parents
+# common parents
 def fcc(species=2, a=1.0):
     return Parent(a * np.array([[0, .5, .5], [.5, 0, .5], [.5, .5, 0]]), species=species)
 

@@ -87,7 +87,7 @@ def main():
         inc = False
         if cj is not None and k > 2 and comp is None:
             c0 = te.count_structures(P, n, label_exchange=False)[n]
-            inc = cj != c0                       # Enumlib.jl may include structures lacking a type
+            inc = cj != c0  # Enumlib.jl may include structures lacking a type
         time.sleep(a.cooldown)
         cnt, tc = best(lambda: te.count_structures(P, n, composition=comp, label_exchange=False,
                                                    include_incomplete=inc)[n], 3)

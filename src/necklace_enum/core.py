@@ -1,4 +1,4 @@
-"""Enumeration of derivative structures as canonical words."""
+"""Enumerating derivative structures as canonical words (driver + public API)."""
 from __future__ import annotations
 
 import itertools
@@ -11,34 +11,28 @@ from .kernel import product_tables, reversal_maps, split_reversal, torus_kernel,
 from .lattice import Quotient, stabilizer, unique_superlattices
 from .parent import Parent
 
-LIST_BATCH = 1 << 16          # words per batch when listing; memory stays fixed at about this size
+LIST_BATCH = 1 << 16  # words per batch when listing; memory stays fixed at about this size
 
 
-# ---------------------------------------------------------------- results
+# results
 @dataclass(slots=True)
 class Structure:
-    """One derivative structure (treat as read-only).
+    """A derivative structure. Don't modify.
 
-    ``hnf`` is the superlattice in Hermite normal form (columns are supercell
-    vectors in lattice coordinates), and ``labels[i * n + g]`` is the species
-    index on basis site i at quotient-group element g (mixed-radix order of the
-    Smith normal form).
+    hnf: superlattice in HNF (columns = supercell vectors, lattice coords)
+    labels[i*n + g]: species on basis site i at quotient element g (SNF mixed-radix order)
     """
     parent: Parent
     hnf: np.ndarray
     labels: tuple
     degeneracy: int | None = None
-    """Number of labelings of this superlattice equivalent to this one: the orbit size under the
-    superlattice's translations, the parent operations that leave it unchanged and (if used)
-    label exchange. enumlib's ``labdegn``."""
+    """labelings of this superlattice equivalent to this one (enumlib's labdegn)"""
     superlattice_degeneracy: int | None = None
-    """Number of superlattices (HNFs) of this size equivalent to this one; enumlib's ``Hdegn``."""
+    """equivalent HNFs of the same size (enumlib's Hdegn)"""
 
     @property
     def total_degeneracy(self):
-        """``degeneracy * superlattice_degeneracy``: the number of (superlattice, labeling) pairs this
-        structure stands for; summed over all structures of one size it counts every labeling of
-        every superlattice once (enumlib's ``Totdegn``). The weight g in a partition function."""
+        """degeneracy * superlattice_degeneracy (enumlib's Totdegn). This is the weight g."""
         if self.degeneracy is None or self.superlattice_degeneracy is None:
             return None
         return self.degeneracy * self.superlattice_degeneracy
@@ -49,14 +43,14 @@ class Structure:
 
     @property
     def cell(self):
-        """Supercell vectors as rows, Cartesian."""
+        """supercell vectors (rows, Cartesian)"""
         return (self.parent.A @ self.hnf).T
 
     def sites(self):
-        """Cartesian positions and species of every atom, wrapped into the supercell."""
+        """positions (Cartesian, wrapped into the cell) and species"""
         q = Quotient(self.hnf)
         A, n = self.parent.A, q.n
-        z = q.elems @ q.Linv.T                              # lattice point with g(z) = g
+        z = q.elems @ q.Linv.T  # lattice point with g(z) = g
         pos, spc = [], []
         for i, b in enumerate(self.parent.basis):
             for g in range(n):
@@ -71,7 +65,7 @@ class Structure:
         from ase import Atoms
         pos, spc = self.sites()
         atoms = Atoms(symbols=[str(s) for s in spc], positions=pos, cell=self.cell, pbc=True)
-        if self.degeneracy is not None:              # kept in extended XYZ and other ASE formats
+        if self.degeneracy is not None:  # kept in extended XYZ and other ASE formats
             atoms.info["degeneracy"] = self.degeneracy
             atoms.info["superlattice_degeneracy"] = self.superlattice_degeneracy
             atoms.info["total_degeneracy"] = self.total_degeneracy
@@ -83,7 +77,7 @@ class Structure:
         return PmgStructure(Lattice(self.cell), [str(s) for s in spc], pos, coords_are_cartesian=True)
 
 
-# ---------------------------------------------------------------- setup helpers
+# setup helpers
 def _site_perm(P: Parent, q: Quotient, op):
     M, tau, pi, v = op
     n, d = q.n, P.d
@@ -160,11 +154,12 @@ def _composition_vector(P: Parent, composition, N):
     return c if c.sum() == N else None
 
 
-# ---------------------------------------------------------------- driver
+# driver
 def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, stats, want_deg=False):
-    """Enumerate one index n. store=True yields (hnf, labels) per structure; store="batch"
-    yields (list of hnfs, labels array) per group of superlattices sharing the same words;
-    store=False returns the count."""
+    """Do one index n.
+    store=True: yield (hnf, labels) per structure
+    store="batch": yield (hnfs, labels array) per class of superlattices sharing words
+    store=False: just count (returned via StopIteration)"""
     k, d = P.k, P.d
     N = n * d
     conc = _composition_vector(P, composition, N)
@@ -214,12 +209,12 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
         mask = np.zeros((len(keys), max(len(uni), 1)), dtype=np.bool_)
         for ci, key in enumerate(keys):
             mask[ci, list(key)] = True
-        # point operations per class: identity, the reversal (if split off) and the rest
+        # |R| per class = identity + reversal (if split off) + the rest
         npoint = 1 + (nu is not None) + mask.sum(axis=1).astype(np.int64)
-        cls_ptr = np.zeros(len(keys) + 1, dtype=np.int64)            # operations of each class, CSR
+        cls_ptr = np.zeros(len(keys) + 1, dtype=np.int64)  # operations of each class, CSR
         cls_ptr[1:] = np.cumsum(mask.sum(axis=1))
         cls_ops = np.nonzero(mask)[1].astype(np.int64)
-        want = want_deg or (stats is not None)                      # degeneracies only when asked for
+        want = want_deg or (stats is not None)  # only if asked
         hdeg = ({ci: [superlattice_degeneracy(P, q.H) for q in classes[key]] for ci, key in enumerate(keys)}
                 if want else None)
         q_alpha = k ** A_
@@ -251,9 +246,8 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
             swtrans = np.array(swt, dtype=np.bool_)
             MU = reversal_maps(nu, digits, weights, SW)
             counts = np.zeros(len(keys), dtype=np.int64)
-            # group order on each superlattice: n translations x |lp| label exchanges x point operations
-            # (the kernel counts its elements as m rotations x (SW + identity) letterwise maps per
-            # point operation), and the factor that extends lp to the full label group LG
+            # group order per class. The kernel sees m rotations x (SW + id) letterwise maps per
+            # point op; scale takes lp up to the full label group LG
             gsz = (m * (SW.shape[0] + 1)) * npoint
             scale = len(LG) // len(lp)
             degsum = np.zeros(len(keys), dtype=np.int64)
@@ -263,8 +257,7 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                                          allowed, MU, ISP, CM, LT, gsz, degsum, stats is not None,
                                          np.zeros(0, dtype=np.int64), cls_ptr, cls_ops)
             else:
-                # Listing streams: the kernel fills a fixed buffer, pauses, and resumes where it
-                # stopped, so memory does not grow with the number of structures.
+                # kernel fills a fixed buffer, pauses, resumes -> memory doesn't grow
                 cap = max(LIST_BATCH, len(keys))
                 ow = np.zeros((cap, m), dtype=np.int64)
                 oc = np.zeros(cap, dtype=np.int64)
@@ -283,14 +276,14 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                                                           cls_ptr, cls_ops, *state)
                     if ns == 0:
                         continue
-                    # decode the batch: letter -> its A_ base-k digits -> site labels
+                    # letters -> base-k digits -> site labels
                     flat = ((ow[:ns, :, None] // powers) % k).reshape(ns, m * A_)
-                    labs = flat[:, phi]                                # (ns, N), site order
+                    labs = flat[:, phi]  # (ns, N), site order
                     cls = oc[:ns].copy()
                     if stats is not None:
                         np.add.at(degsum, cls, gsz[cls] // od[:ns])
                     if want_deg:
-                        degs = gsz[cls] // od[:ns] * scale             # orbit = group order / stabilizer
+                        degs = gsz[cls] // od[:ns] * scale  # orbit = group order / stabilizer
                     if store == "batch":
                         for ci in np.unique(cls):
                             sel = cls == ci
@@ -316,8 +309,7 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
 
 
 def superlattice_degeneracy(parent: Parent, hnf):
-    """Number of superlattices (HNFs) of the same size equivalent to ``hnf`` under the parent's
-    point group: enumlib's ``Hdegn``."""
+    """How many HNFs of this size are equivalent to hnf (enumlib's Hdegn)."""
     return len(parent.rots) // len(stabilizer(np.asarray(hnf), parent.rots))
 
 
@@ -329,24 +321,15 @@ def _sizes(sizes):
 
 def enumerate_structures(parent: Parent, sizes, composition=None, label_exchange=False,
                          include_incomplete=False, degeneracy=True):
-    """Yield every symmetrically distinct derivative structure.
+    """Yield the symmetrically distinct derivative structures.
 
-    Parameters
-    ----------
-    parent : Parent
-    sizes : int or iterable of int
-        Supercell sizes n (number of primitive cells).
-    composition : dict or sequence, optional
-        Atom counts per species, e.g. ``{"Cu": 6, "Au": 2}``. Sizes whose site
-        count does not match are skipped. Default: all compositions.
-    label_exchange : bool
-        Also identify structures that differ by a permutation of the species
-        (the convention of Hart & Forcade's tables). Default False.
-    include_incomplete : bool
-        Also list structures in which some species is absent.
-    degeneracy : bool
-        Fill in each structure's degeneracies (default). False skips them (they are then None),
-        which makes listing about a quarter faster.
+    sizes: n (number of primitive cells), int or iterable
+    composition: atom counts, e.g. {"Cu": 6, "Au": 2} or (6, 2). Sizes that don't
+        match are skipped. None = all compositions.
+    label_exchange: treat structures that differ by swapping species as the same
+        (Hart & Forcade's convention)
+    include_incomplete: also give structures missing a species
+    degeneracy: fill in the degeneracies. False leaves them None and is ~25% faster.
     """
     for n in _sizes(sizes):
         yield from (Structure(parent, H, lab, g, h) for H, lab, g, h in
@@ -356,27 +339,17 @@ def enumerate_structures(parent: Parent, sizes, composition=None, label_exchange
 
 def enumerate_labelings(parent: Parent, sizes, composition=None, label_exchange=False,
                         include_incomplete=False, degeneracy=False, copy=False):
-    """Fast listing: yield the structures as arrays of labelings, without a Python object per structure.
+    """Like enumerate_structures but yields arrays instead of Structure objects (much faster).
 
-    Yields ``(hnf, labels)`` pairs. ``hnf`` is a superlattice in Hermite normal form and
-    ``labels`` is an integer array of shape ``(r, n * d)``: each row is one derivative
-    structure on that superlattice, in the site order of :class:`Structure` (``labels[j, i * n + g]``
-    is the species index on basis site i at quotient-group element g). Rows come in batches of
-    at most ``LIST_BATCH`` words, so memory stays fixed.
+    Yields (hnf, labels), labels of shape (rows, n*d), one structure per row, same site
+    order as Structure.labels. At most LIST_BATCH rows at a time.
 
-    The generator finds each canonical word once for a whole class of superlattices (those with
-    the same Smith normal form and the same point operations), so by default the same read-only
-    array is yielded for every superlattice of the class: each (hnf, row) pair is a distinct
-    structure, but its labeling is stored once per class. With ``copy=True`` every superlattice
-    gets its own writable copy of the rows, so every structure is written out separately.
+    Superlattices with the same SNF and point ops share their words, so by default the same
+    read-only array comes back for each of them. copy=True gives each its own writable copy.
+    Structure(parent, hnf, tuple(row)) rebuilds the object.
 
-    ``Structure(parent, hnf, tuple(row))`` rebuilds the object that :func:`enumerate_structures`
-    would give. Parameters are as for :func:`enumerate_structures`.
-
-    With ``degeneracy=True`` the triples ``(hnf, labels, degeneracy)`` are yielded instead, where
-    ``degeneracy[j]`` is the number of labelings of ``hnf`` equivalent to row j (see
-    :attr:`Structure.degeneracy`). Multiply by :func:`superlattice_degeneracy` for the total weight.
-    The degeneracies come out of the generator's own symmetry comparisons, at no extra pass.
+    degeneracy=True yields (hnf, labels, degeneracy) instead; multiply by
+    superlattice_degeneracy(parent, hnf) for the total weight.
     """
     dt = np.int8 if parent.k <= 127 else np.int64
     for n in _sizes(sizes):
@@ -397,11 +370,10 @@ def enumerate_labelings(parent: Parent, sizes, composition=None, label_exchange=
 
 def count_structures(parent: Parent, sizes, composition=None, label_exchange=False,
                      include_incomplete=False, stats=None):
-    """Number of derivative structures for each size, without listing them.
+    """Count structures for each size without listing them. Returns {n: count}.
 
-    Returns a dict {n: count}. If a dict is passed as ``stats``, ``stats["weight"]`` receives the sum
-    of the total degeneracies, i.e. the number of (superlattice, labeling) pairs counted, and
-    ``stats["nodes"]`` the number of search nodes.
+    Pass a dict as stats to also get stats["weight"] (sum of total degeneracies) and
+    stats["nodes"] (search nodes visited).
     """
     out = {}
     for n in _sizes(sizes):

@@ -134,6 +134,6 @@ def test_reads_enumlib_example_input(tmp_path):
     assert spec["include_incomplete"] is True
     (tmp_path / "struct_enum.in").write_text(ENUMLIB_EXAMPLE_IN)
     n = te.run_enumlib_input(tmp_path / "struct_enum.in", tmp_path / "struct_enum.out")
-    assert n == 376                                     # enumlib's enum.x writes 376 for this input
+    assert n == 376  # enumlib's enum.x writes 376 for this input
     _, rows = te.read_struct_enum(tmp_path / "struct_enum.out")
     assert all(r["labeling"].count("0") * 2 >= len(r["labeling"]) for r in rows)

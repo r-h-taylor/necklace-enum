@@ -21,12 +21,9 @@ Each row stores a structure as superlattice + labeling, with enumlib's columns:
 * labeling one digit per site, site kind first, then g in mixed-radix order:
           index = i*n + g1*d2*d3 + g2*d3 + g3
 
-Species follow enumlib's conventions: in a "partial" listing (every species
-present, no fixed composition) structures related by a permutation of the
-species are identified, as in Hart & Forcade's tables; in a "full" listing and
-at fixed composition they are listed separately. labdegn counts labelings
-equivalent under the same group, so Totdegn summed over a cell size equals the
-number of (superlattice, labeling) pairs it represents.
+Same conventions as enumlib: a "partial" listing (all species present, no fixed
+composition) identifies structures related by swapping species, "full" listings and
+fixed compositions don't.
 """
 from __future__ import annotations
 
@@ -109,11 +106,9 @@ class _HNFInfo:
         self.number = number
 
     def labdegn(self, labs, LG):
-        """Orbit sizes of a batch of labelings (rows of labs) under this superlattice's
-        translations and fixing operations, and the label permutations LG:
-        |group| / |stabilizer|, found by applying every site permutation of the group.
-        The writer takes its degeneracies from the generator; this independent
-        calculation is what tests/test_degeneracy.py compares them with."""
+        """Orbit sizes for rows of labs, by brute force over the whole group.
+        Not used by the writer (that uses the generator's numbers) -- this is the
+        independent check used in tests/test_degeneracy.py."""
         stab = np.zeros(len(labs), dtype=np.int64)
         for e in LG:
             el = e[labs]
@@ -197,7 +192,7 @@ def write_struct_enum(file, parent: Parent, sizes, composition=None, include_inc
                         h = info.get(key)
                         if h is None:
                             h = info[key] = _HNFInfo(parent, np.asarray(H), hnf_number[key])
-                        lds = degs                     # from the generator's symmetry comparisons
+                        lds = degs  # from the generator's symmetry comparisons
                         rows = []
                         for ld, lab in zip(lds.tolist(), strings):
                             tot += 1
@@ -238,7 +233,7 @@ def read_struct_enum_in(file):
         basis.append([float(x) for x in f[:3]])
         allowed.append([int(x) for x in f[3].split("/")] if len(f) > 3 else list(range(k)))
     j = 7 + nd
-    if lines[j].lower().startswith("e"):            # optional site-equivalency line
+    if lines[j].lower().startswith("e"):  # optional site-equivalency line
         j += 2
     nmin, nmax = (int(x) for x in lines[j].split()[:2])
     eps = float(lines[j + 1].split()[0].replace("D", "E").replace("d", "e"))
@@ -247,7 +242,7 @@ def read_struct_enum_in(file):
         raise ValueError(f"expected 'full' or 'part', found: {lines[j + 2]!r}")
     ranges = None
     rest = lines[j + 3:]
-    if rest:                                        # one "min max denominator" line per species
+    if rest:  # one "min max denominator" line per species
         if len(rest) < k:
             raise ValueError(f"concentration ranges need {k} lines (one per species), found {len(rest)}")
         ranges = [tuple(int(x) for x in rest[i].split()[:3]) for i in range(k)]

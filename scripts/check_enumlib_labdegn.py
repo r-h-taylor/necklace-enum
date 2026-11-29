@@ -4,19 +4,13 @@
     python3 scripts/check_enumlib_labdegn.py ~/Projects/enumlib/src/enum.x
     python3 scripts/check_enumlib_labdegn.py ~/Projects/enumlib/src/enum.x --keep out_dir
 
-For each case below, enum.x runs on a generated struct_enum.in. Every row of its
-struct_enum.out is then read back with enumlib's own conventions (site at lattice
-point z has address g = L z mod D, label index g1*d2*d3 + g2*d3 + g3) and the orbit
-of that labeling on that superlattice is generated explicitly: every translation of
-the supercell, times every parent point operation that maps the superlattice onto
-itself, and, as a second number, also every permutation of the species. The orbit
-sizes are compared with enumlib's labdegn, and Totdegn with Hdegn * labdegn. For each
-cell size, the sum of Totdegn is compared with the sum of Hdegn * orbit size (with
-species permutations in a "part" listing), which counts every (superlattice, labeling)
-pair once.
+Runs enum.x on the CASES below, reads struct_enum.out back with enumlib's conventions
+(g = L z mod D, index g1*d2*d3 + g2*d3 + g3) and builds each row's orbit by brute force
+(translations x point ops fixing the superlattice, and optionally species permutations).
+Compares that with labdegn, checks Totdegn = Hdegn*labdegn, and compares the sum of Totdegn
+per size with the true number of (superlattice, labeling) pairs.
 
-Needs only numpy and enum.x. Shares no code with necklace-enum or enumlib.
-Bravais parents only (one site per primitive cell).
+numpy + enum.x only, no necklace-enum code. Bravais parents only.
 """
 import argparse
 import itertools

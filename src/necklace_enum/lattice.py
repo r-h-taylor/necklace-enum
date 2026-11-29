@@ -34,7 +34,7 @@ def point_group(A: np.ndarray, tol: float = 1e-8) -> list[np.ndarray]:
     return ops
 
 
-# ---------------------------------------------------------------- HNF / SNF
+# HNF / SNF
 def hnfs(n: int) -> list[np.ndarray]:
     """All lower-triangular HNFs of determinant n (paper eq. 1)."""
     out = []
@@ -129,7 +129,7 @@ def stabilizer(H, rots):
     return out
 
 
-# ---------------------------------------------------------------- quotient group
+# quotient group
 class Quotient:
     """Quotient group L/S = Z_d1 + Z_d2 + Z_d3 for superlattice H, with the
     permutations of its n elements induced by translations and rotations."""

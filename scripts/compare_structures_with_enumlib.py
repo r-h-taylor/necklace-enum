@@ -29,9 +29,9 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tests"))
-import necklace_enum as te                                       # noqa: E402
-from necklace_enum.lattice import unique_superlattices          # noqa: E402
-from brute import Cell, canon, check_superlattices, is_int, label_group   # noqa: E402
+import necklace_enum as te  # noqa: E402
+from necklace_enum.lattice import unique_superlattices  # noqa: E402
+from brute import Cell, canon, check_superlattices, is_int, label_group  # noqa: E402
 
 # name, parent factory, species k, sizes, mode ("part" / "full"), concentration (counts per cell) or None
 CASES = [
@@ -94,7 +94,7 @@ class Keyer:
     def reps_for(self, n):
         if n not in self.reps:
             reps = unique_superlattices(n, self.P.rots)
-            check_superlattices(self.P, n, reps)          # independent pairwise test
+            check_superlattices(self.P, n, reps)  # independent pairwise test
             self.reps[n] = [(H, np.linalg.inv(H)) for H in reps]
         return self.reps[n]
 

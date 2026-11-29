@@ -12,9 +12,8 @@ Follows Phys. Rev. B 77, 224115 (2008), Sec. III, for Bravais parents:
       a literal reading of step 4, which compares r.x only with the step-3
       survivors, overcounts from n = 7 on for binary fcc)
 
-It shares the superlattice list and the Smith normal forms (necklace_enum.lattice)
-with the generator, but none of the word machinery. The kernels are compiled with
-Numba. Memory is 8 k^n bytes per Smith normal form, so it is for small cells only.
+Uses necklace_enum.lattice for the superlattices/SNFs but nothing from the word code.
+Needs 8 k^n bytes per SNF -- small cells only.
 """
 import itertools
 from collections import defaultdict

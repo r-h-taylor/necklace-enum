@@ -1,13 +1,8 @@
-"""Compiled generator for canonical words (Algorithm 1 of the paper).
+"""Numba kernel: Algorithm 1 of the paper.
 
-A labeling of the quotient group Z_d1 + Z_d2 + Z_m is stored as a word of m
-letters, one per column; a letter packs the a entries of its column in base k.
-Translations act on words as rotations combined with letterwise maps
-(track shifts and label exchanges, table SW). The kernel generates Lyndon words
-of fixed content with the FKM recursion, prunes by every letterwise map with
-active comparisons, prunes by the reversal-type operation (inversion, tables MU)
-with reversed comparisons, and tests the remaining point operations (site
-permutations Rp) on each completed word.
+Words have m letters (columns), each letter = the a entries of a column packed in base k.
+SW = letterwise maps (track shifts x label exchanges), MU = reversal maps (inversion),
+Rp = remaining point ops as site permutations, tested on finished words.
 """
 from __future__ import annotations
 
@@ -17,9 +12,8 @@ from numba import njit
 
 @njit(cache=True)
 def _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT):
-    """-1 if some spelling of e.pi.rot(r.w) is smaller than w; otherwise the number of
-    spellings (letterwise map, start position) equal to w, i.e. the elements of the coset
-    of r that fix the structure."""
+    """-1 if some reading of r.w is smaller than w, else how many readings equal w
+    (= elements of r's coset that fix the structure)."""
     n = m * a
     if ISP[r]:
         # product form: column p -> CM[r, p], letter map LT[r]
@@ -36,7 +30,7 @@ def _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT):
     w0 = word[0]
     nsw = SW.shape[0]
     neq = 0
-    for i in range(-1, nsw):              # -1 = identity map
+    for i in range(-1, nsw):  # -1 = identity map
         for p in range(m):
             x = vsym[p] if i < 0 else SW[i, vsym[p]]
             if x < w0:
@@ -65,7 +59,7 @@ def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
     # shape (nmu, q); nmu = 0 disables reversal pruning.
     q = symcnt.shape[0]
     nmu = MU.shape[0]
-    PEND = np.zeros(max(m * nmu, 1), dtype=np.int64)   # pending reversal starts, code = mu*(m+1)+j
+    PEND = np.zeros(max(m * nmu, 1), dtype=np.int64)  # pending reversal starts, code = mu*(m+1)+j
     NP = np.zeros(m + 2, dtype=np.int64)
     n = m * a
     nsw = SW.shape[0]
@@ -76,7 +70,7 @@ def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
     P = np.zeros(m + 2, dtype=np.int64)
     S = np.full(m + 2, -1, dtype=np.int64)
     W = max(nsw * m, 1)
-    ACT = np.zeros((m + 1, W), dtype=np.int64)   # active (i, j) codes per depth
+    ACT = np.zeros((m + 1, W), dtype=np.int64)  # active (i, j) codes per depth
     NA = np.zeros(m + 1, dtype=np.int64)
     tmp = np.zeros(W, dtype=np.int64)
     word = np.empty(m, dtype=np.int64)
@@ -91,10 +85,10 @@ def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
     P[1] = 1
     while t >= 1:
         if t > m:
-            if P[t] == m:                                  # Lyndon under C_m
+            if P[t] == m:  # Lyndon under C_m
                 ok = True
                 fix = 1
-                for s_ in range(NA[m]):                    # finish wrapped tails
+                for s_ in range(NA[m]):  # finish wrapped tails
                     code = ACT[m, s_]
                     i = code // m
                     j = code % m
@@ -184,7 +178,7 @@ def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
         chosen = -1
         na = 0
         while cand < q:
-            ok = allowed[cand]           # site restrictions: letter must be allowed
+            ok = allowed[cand]  # site restrictions: letter must be allowed
             for l in range(k):
                 if not ok:
                     break
@@ -258,11 +252,10 @@ def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
 def torus_kernel_resume(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
                         out_words, out_cls, allowed, MU, ISP, CM, LT, out_fix,
                         cls_ptr, cls_ops, rem, A, P, S, ACT, NA, PEND, NP, ST):
-    """torus_kernel in listing mode, resumable: stops when out_words is full and continues
-    from the same point on the next call. The search state lives in the arrays rem, A, P, S, ACT,
-    NA, PEND, NP and ST = (depth, nodes, phase); phase 0 = not started, 1 = paused, 2 = done.
-    Returns (words stored in this call, nodes so far, done). out_words needs at least
-    cls_mask.shape[0] rows."""
+    """Resumable version of torus_kernel for listing. Stops when out_words is full; call again to
+    continue. State is kept in rem, A, P, S, ACT, NA, PEND, NP and ST = (depth, nodes, phase),
+    phase 0/1/2 = not started/paused/done. Returns (stored this call, nodes, done).
+    out_words needs >= cls_mask.shape[0] rows."""
     # MU: letter maps mu = pi o nu for the reversal-type operation (inversion),
     # shape (nmu, q); nmu = 0 disables reversal pruning.
     q = symcnt.shape[0]
@@ -299,14 +292,14 @@ def torus_kernel_resume(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
     cap = out_words.shape[0]
     while t >= 1:
         if t > m:
-            if nstore + nc > cap:                          # buffer full: pause before this word
+            if nstore + nc > cap:  # buffer full: pause before this word
                 ST[0] = t
                 ST[1] = nodes
                 return nstore, nodes, False
-            if P[t] == m:                                  # Lyndon under C_m
+            if P[t] == m:  # Lyndon under C_m
                 ok = True
                 fix = 1
-                for s_ in range(NA[m]):                    # finish wrapped tails
+                for s_ in range(NA[m]):  # finish wrapped tails
                     code = ACT[m, s_]
                     i = code // m
                     j = code % m
@@ -392,7 +385,7 @@ def torus_kernel_resume(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
         chosen = -1
         na = 0
         while cand < q:
-            ok = allowed[cand]           # site restrictions: letter must be allowed
+            ok = allowed[cand]  # site restrictions: letter must be allowed
             for l in range(k):
                 if not ok:
                     break

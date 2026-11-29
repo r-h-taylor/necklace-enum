@@ -57,7 +57,7 @@ def run_group(cmd, cwd=None, timeout=None):
 
 def enum_input(parent, n, k, comp):
     lab = "/".join(map(str, range(k)))
-    mode = "full"                          # no label exchange, as in the dsenum and Enumlib.jl runs
+    mode = "full"  # no label exchange, as in the dsenum and Enumlib.jl runs
     if parent == "fcc":
         s = (f"fcc\nbulk\n0.5 0.5 0.0\n0.5 0.0 0.5\n0.0 0.5 0.5\n {k} -nary case\n 1\n 0.0 0.0 0.0 {lab}\n"
              f" {n} {n}\n0.10000000E-06\n{mode} list of labelings\n")
@@ -90,7 +90,7 @@ def run_enumlib(enumx, parent, n, k, comp, timeout):
         re.search(r"Maximum resident set size \(kbytes\):\s+(\d+)", p.stderr)
     mem = None
     if m:
-        mem = int(m.group(1)) / (1e9 if platform.system() == "Darwin" else 1e6)   # GB
+        mem = int(m.group(1)) / (1e9 if platform.system() == "Darwin" else 1e6)  # GB
     status = "ok" if p.returncode == 0 else f"exit {p.returncode}"
     return wall, mem, status
 

@@ -1,10 +1,7 @@
-"""Structure-by-structure comparison with the Hart-Forcade reference implementation.
+"""Compare structure lists with the Hart-Forcade reference (hart_forcade.py).
 
-For every case, both codes list the structures of one cell size, superlattice by
-superlattice. Each labeling is reduced to a canonical form, the smallest labeling in
-its orbit under the superlattice's translations, its point operations and (with label
-exchange) the permutations of the species. The two lists must be equal for every
-superlattice, with no duplicates.
+Per superlattice, each labeling is reduced to the smallest one in its orbit and the two
+sets have to match exactly (no duplicates either).
 """
 import itertools
 

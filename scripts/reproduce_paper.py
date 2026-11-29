@@ -34,7 +34,7 @@ def table1():
             ("fcc 24:8, n=32", te.fcc(2), 32, (24, 8), False),
             ("hcp ternary, all compositions, 16 sites", te.hcp(3), 8, None, True),
             ("hcp 12:12, 24 sites", te.hcp(2), 12, (12, 12), False)]
-    te.count_structures(te.fcc(2), 4)                       # compile
+    te.count_structures(te.fcc(2), 4)  # compile
     print(f"{'problem':42s} {'structures':>14s} {'time (s)':>9s}")
     for name, P, n, comp, le in rows:
         t = time.perf_counter()

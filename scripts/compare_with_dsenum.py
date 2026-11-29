@@ -59,10 +59,10 @@ QUICK = [
 
 def best(f, repeat, cooldown=0, warmup=True):
     if warmup:
-        f()                                                # warm-up / JIT
+        f()  # warm-up / JIT
     ts, out = [], None
     for _ in range(repeat):
-        time.sleep(cooldown)                               # start each timed run cool (fanless machines)
+        time.sleep(cooldown)  # start each timed run cool (fanless machines)
         t = time.perf_counter()
         out = f()
         ts.append(time.perf_counter() - t)
