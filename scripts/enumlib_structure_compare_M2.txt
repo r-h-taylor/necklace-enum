@@ -1,0 +1,19 @@
+enumlib: /Users/richardtaylor/Projects/enumlib/src/enum.x
+makeStr: /Users/richardtaylor/Projects/enumlib/aux_src/makeStr.py
+
+  [PASS] fcc binary, part, sizes 1-10               enumlib   1299  necklace-enum   1299
+  [PASS] fcc binary, full, sizes 1-8                enumlib    631  necklace-enum    631
+  [PASS] fcc ternary, part, sizes 1-6               enumlib    169  necklace-enum    169
+  [PASS] fcc ternary, full, sizes 1-5               enumlib    291  necklace-enum    291
+  [PASS] fcc quaternary, part, sizes 1-5            enumlib     16  necklace-enum     16
+  [PASS] bcc binary, part, sizes 1-9                enumlib    614  necklace-enum    614
+  [PASS] sc binary, part, sizes 1-8                 enumlib    443  necklace-enum    443
+  [PASS] hcp binary, part, sizes 1-5                enumlib    567  necklace-enum    567
+  [PASS] hcp binary, full, sizes 1-4                enumlib    333  necklace-enum    333
+  [PASS] hcp ternary, part, sizes 1-3               enumlib     79  necklace-enum     79
+  [PASS] fcc 9:3, full, n=12                        enumlib    391  necklace-enum    391
+  [PASS] fcc 6:3:3, full, n=12                      enumlib  24936  necklace-enum  24936
+  [PASS] bcc 7:3, full, n=10                        enumlib    140  necklace-enum    140
+  [PASS] hcp 8:4, full, n=6                         enumlib    608  necklace-enum    608
+
+14 of 14 cases identical, 30,517 structures compared, 186 s
