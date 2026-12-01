@@ -1,4 +1,5 @@
-"""Numba kernel: Algorithm 1 of the paper.
+"""Numba kernel: Algorithm 1 of R. H. Taylor and S. Curtarolo,
+"Derivative structure enumeration using toroidal necklaces" (2026).
 
 Words have m letters (columns), each letter = the a entries of a column packed in base k.
 SW = letterwise maps (track shifts x label exchanges), MU = reversal maps (inversion),
@@ -252,7 +253,7 @@ def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
 def torus_kernel_resume(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
                         out_words, out_cls, allowed, MU, ISP, CM, LT, out_fix,
                         cls_ptr, cls_ops, rem, A, P, S, ACT, NA, PEND, NP, ST):
-    """Resumable version of torus_kernel for listing. Stops when out_words is full; call again to
+    """Resumable version of torus_kernel for listing. Stops when out_words is full. Call again to
     continue. State is kept in rem, A, P, S, ACT, NA, PEND, NP and ST = (depth, nodes, phase),
     phase 0/1/2 = not started/paused/done. Returns (stored this call, nodes, done).
     out_words needs >= cls_mask.shape[0] rows."""

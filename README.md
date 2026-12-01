@@ -8,7 +8,7 @@ Project page: https://r-h-taylor.github.io/necklace-enum/ · Archived at Zenodo:
 
 This is the reference implementation for
 
-> R. H. Taylor et al., *Algorithm for low-memory derivative structure enumeration using toroidal necklaces* (2026).
+> R. H. Taylor et al., *Derivative structure enumeration using toroidal necklaces* (2026).
 
 It keeps the superlattice and Smith-normal-form construction of Hart & Forcade
 ([Phys. Rev. B 77, 224115 (2008)](https://doi.org/10.1103/PhysRevB.77.224115)) and replaces their duplicate-removal
@@ -173,7 +173,7 @@ exported crystals are symmetry-equivalent. The enumlib-format tests rebuild ever
 
 MIT. If you use this code, please cite:
 
-1. R. H. Taylor et al., *Algorithm for low-memory derivative structure enumeration using toroidal necklaces* (2026).
+1. R. H. Taylor et al., *Derivative structure enumeration using toroidal necklaces* (2026).
    Software: necklace-enum, Zenodo, [doi:10.5281/zenodo.24330095](https://doi.org/10.5281/zenodo.24330095).
 2. G. L. W. Hart and R. W. Forcade, *Algorithm for generating derivative structures*,
    Phys. Rev. B **77**, 224115 (2008), [doi:10.1103/PhysRevB.77.224115](https://doi.org/10.1103/PhysRevB.77.224115).
@@ -181,7 +181,7 @@ MIT. If you use this code, please cite:
 ```bibtex
 @article{Taylor2026necklace,
   author = {Taylor, Richard H. and Curtarolo, Stefano},
-  title  = {Algorithm for low-memory derivative structure enumeration using toroidal necklaces},
+  title  = {Derivative structure enumeration using toroidal necklaces},
   year   = {2026},
   note   = {Software: necklace-enum, doi:10.5281/zenodo.24330095}
 }

@@ -10,3 +10,9 @@ dist/
 venv/
 demo_output/
 struct_enum.out
+
+# local work, not for the public repo
+examples/pocc/
+texput.log
+scripts/make_fig*.py
+examples/

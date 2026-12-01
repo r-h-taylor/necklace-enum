@@ -1,10 +1,7 @@
 """Superlattices, Smith normal forms and quotient groups.
 
 Conventions follow Hart & Forcade, Phys. Rev. B 77, 224115 (2008). Everything
-is in lattice coordinates: a parent lattice is a 3x3 matrix A whose *columns*
-are the primitive vectors, a superlattice is A @ H with H an integer matrix in
-lower-triangular Hermite normal form, and point operations are integer
-matrices R with R^T G R = G for the metric G = A^T A.
+is in lattice coordinates.
 """
 from __future__ import annotations
 

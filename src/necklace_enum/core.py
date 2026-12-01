@@ -1,4 +1,4 @@
-"""Enumerating derivative structures as canonical words (driver + public API)."""
+"""Enumerating derivative structures as canonical words."""
 from __future__ import annotations
 
 import itertools
@@ -17,7 +17,7 @@ LIST_BATCH = 1 << 16  # words per batch when listing; memory stays fixed at abou
 # results
 @dataclass(slots=True)
 class Structure:
-    """A derivative structure. Don't modify.
+    """A derivative structure. Do NOT modify.
 
     hnf: superlattice in HNF (columns = supercell vectors, lattice coords)
     labels[i*n + g]: species on basis site i at quotient element g (SNF mixed-radix order)
@@ -257,7 +257,7 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                                          allowed, MU, ISP, CM, LT, gsz, degsum, stats is not None,
                                          np.zeros(0, dtype=np.int64), cls_ptr, cls_ops)
             else:
-                # kernel fills a fixed buffer, pauses, resumes -> memory doesn't grow
+                # kernel fills a fixed buffer, pauses, resumes
                 cap = max(LIST_BATCH, len(keys))
                 ow = np.zeros((cap, m), dtype=np.int64)
                 oc = np.zeros(cap, dtype=np.int64)
@@ -326,7 +326,7 @@ def enumerate_structures(parent: Parent, sizes, composition=None, label_exchange
     sizes: n (number of primitive cells), int or iterable
     composition: atom counts, e.g. {"Cu": 6, "Au": 2} or (6, 2). Sizes that don't
         match are skipped. None = all compositions.
-    label_exchange: treat structures that differ by swapping species as the same
+        label_exchange: treat structures that differ by swapping species as the same
         (Hart & Forcade's convention)
     include_incomplete: also give structures missing a species
     degeneracy: fill in the degeneracies. False leaves them None and is ~25% faster.
@@ -344,7 +344,7 @@ def enumerate_labelings(parent: Parent, sizes, composition=None, label_exchange=
     Yields (hnf, labels), labels of shape (rows, n*d), one structure per row, same site
     order as Structure.labels. At most LIST_BATCH rows at a time.
 
-    Superlattices with the same SNF and point ops share their words, so by default the same
+    Superlattices with the same SNF and point ops share their words. Default: the same
     read-only array comes back for each of them. copy=True gives each its own writable copy.
     Structure(parent, hnf, tuple(row)) rebuilds the object.
 

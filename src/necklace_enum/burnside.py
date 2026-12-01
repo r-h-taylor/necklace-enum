@@ -1,27 +1,8 @@
-"""Counting by Burnside's lemma (no listing).
+"""Counting by Burnside's lemma.
 
-Independent check on count_structures: uses the same superlattices and symmetry ops but none
+Independent check on count_structures that uses the same superlattices and symmetry ops but none
 of the word/kernel code. Cost goes with the number of superlattices, not structures, so it
-reaches much bigger n.
-
-For one superlattice S with quotient group G = L/S, the derivative structures are
-the orbits of *primitive* labelings (no nonzero translation of G fixes them) under
-
-    Gamma_S = (translations G  x|  operations fixing S)  x  label exchanges.
-
-Burnside's lemma gives
-
-    #orbits = (1/|Gamma_S|) * sum over gamma in Gamma_S of #{primitive labelings fixed by gamma},
-
-and primitivity is imposed by Moebius inversion on the lattice of subgroups of G:
-
-    #{primitive, fixed by gamma} = sum over subgroups K of G of mu(0, K) * #{fixed by gamma, K-invariant}.
-
-For a finite abelian group, mu(0, K) is nonzero only when every Sylow part of K is
-elementary abelian, K = sum_p (Z_p)^r_p, and then mu(0, K) = prod_p (-1)^r_p p^(r_p(r_p-1)/2).
-K is first closed under gamma's linear part; then the labeling lives on the cosets and the
-fixed count is a product over cycles of the induced permutation. Counts are Python ints
-(no overflow).
+reaches much bigger n easily.
 """
 from __future__ import annotations
 
@@ -72,7 +53,7 @@ def _span(q: Quotient, gens):
 
 def _moebius_subgroups(q: Quotient):
     """[(subgroup as tuple of element indices, mu(0, subgroup))] for the subgroups with
-    nonzero Moebius value: products over primes p of elementary abelian p-subgroups."""
+    nonzero Moebius value---products over primes p of elementary abelian p-subgroups."""
     d = q.d
     per_prime = []
     for p in _prime_factors(q.n):
@@ -291,9 +272,6 @@ def _count_one(P: Parent, n, label_exchange, conc, include_incomplete):
 def count_structures_burnside(parent: Parent, sizes, composition=None, label_exchange=False,
                               include_incomplete=False):
     """Number of derivative structures for each size, by Burnside's lemma.
-
-    Same arguments and conventions as :func:`count_structures`, and the same
-    results, but computed without generating any structure. Returns {n: count}.
     """
     out = {}
     for n in _sizes(sizes):

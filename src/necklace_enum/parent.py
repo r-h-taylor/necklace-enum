@@ -7,7 +7,7 @@ from .lattice import point_group
 
 
 class Parent:
-    """A parent crystal on which derivative structures are built.
+    """A parent crystal class on which derivative structures are built.
 
     Parameters
     ----------
