@@ -7,7 +7,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .kernel import product_tables, reversal_maps, split_reversal, torus_kernel, torus_kernel_resume
+from .kernel import (product_tables, reversal_maps, split_reversal, torus_kernel, torus_kernel_resume,
+                     letter_tables, encode_letters)
 from .lattice import Quotient, stabilizer, unique_superlattices
 from .parent import Parent
 
@@ -217,19 +218,16 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
         want = want_deg or (stats is not None)  # only if asked
         hdeg = ({ci: [superlattice_degeneracy(P, q.H) for q in classes[key]] for ci, key in enumerate(keys)}
                 if want else None)
-        q_alpha = k ** A_
+        a = A_ // d
+        allowed_at = [sorted(P.allowed[t // a]) for t in range(A_)]   # labels allowed at each position
+        q_alpha = int(np.prod([len(x) for x in allowed_at], dtype=object))
         if q_alpha * max(1, len(LG) * (len(track_perms) + 1)) > 4_000_000:
-            raise MemoryError(f"letter table too large for Smith normal form {q0.d} (k^{A_} letters)")
-        digits = np.array([[(s // k ** (A_ - 1 - t)) % k for t in range(A_)]
-                           for s in range(q_alpha)], dtype=np.int64)
-        weights = k ** np.arange(A_ - 1, -1, -1)
+            raise MemoryError(f"letter table too large for Smith normal form {q0.d} ({q_alpha} letters)")
+        digits, weights = letter_tables(allowed_at)                     # weights: the RW table
         symcnt = np.zeros((q_alpha, k), dtype=np.int64)
         for l in range(k):
             symcnt[:, l] = (digits == l).sum(1)
-        a = A_ // d
-        allowed = np.ones(q_alpha, dtype=np.bool_)
-        for t in range(A_):
-            allowed &= np.isin(digits[:, t], sorted(P.allowed[t // a]))
+        allowed = np.ones(q_alpha, dtype=np.bool_)                       # every letter is allowed
         ISP, CM, LT = product_tables(Rp, m, A_, digits, weights)
         for c, lp in comps:
             sw, swt = [], []
@@ -240,7 +238,7 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                         continue
                     newd = np.empty_like(digits)
                     newd[:, tpr] = e[digits]
-                    sw.append(newd @ weights)
+                    sw.append(encode_letters(newd, weights))
                     swt.append(bool(is_id_e))
             SW = np.array(sw, dtype=np.int64) if sw else np.zeros((0, q_alpha), dtype=np.int64)
             swtrans = np.array(swt, dtype=np.bool_)
@@ -255,7 +253,7 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                 ns, nodes = torus_kernel(m, A_, k, c, symcnt, SW, swtrans, Rp, mask, counts,
                                          False, np.zeros((0, m), dtype=np.int64), np.zeros(0, dtype=np.int64),
                                          allowed, MU, ISP, CM, LT, gsz, degsum, stats is not None,
-                                         np.zeros(0, dtype=np.int64), cls_ptr, cls_ops)
+                                         np.zeros(0, dtype=np.int64), cls_ptr, cls_ops, digits, weights)
             else:
                 # kernel fills a fixed buffer, pauses, resumes
                 cap = max(LIST_BATCH, len(keys))
@@ -268,16 +266,15 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                          np.zeros((m + 1, W_), dtype=np.int64), np.zeros(m + 1, dtype=np.int64),
                          np.zeros(max(m * MU.shape[0], 1), dtype=np.int64), np.zeros(m + 2, dtype=np.int64),
                          np.zeros(3, dtype=np.int64))
-                powers = k ** np.arange(A_ - 1, -1, -1, dtype=np.int64)
                 done = False
                 while not done:
                     ns, nodes, done = torus_kernel_resume(m, A_, k, c, symcnt, SW, swtrans, Rp, mask, counts,
                                                           ow, oc, allowed, MU, ISP, CM, LT, od,
-                                                          cls_ptr, cls_ops, *state)
+                                                          cls_ptr, cls_ops, digits, weights, *state)
                     if ns == 0:
                         continue
-                    # letters -> base-k digits -> site labels
-                    flat = ((ow[:ns, :, None] // powers) % k).reshape(ns, m * A_)
+                    # letters -> labels -> site labels
+                    flat = digits[ow[:ns]].reshape(ns, m * A_)
                     labs = flat[:, phi]  # (ns, N), site order
                     cls = oc[:ns].copy()
                     if stats is not None:

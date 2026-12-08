@@ -156,8 +156,9 @@ The tests check
   runs use `enumerate_labelings`, counts, or fixed compositions.
 - Setting up each superlattice takes a few tenths of a second per size, which dominates for dilute fixed
   compositions.
-- A letter holds `d * d1 * d2` sites. For multilattices with many sites and species the letter tables grow large,
-  and a `MemoryError` names the Smith normal form involved.
+- A letter holds `d * d1 * d2` sites. The letter tables have one entry per combination of the labels allowed on
+  those sites. Many sites that allow several labels make the tables large, and a `MemoryError` names the Smith
+  normal form involved.
 - The first call compiles the kernels with Numba (a few seconds). Later calls use the on-disk cache.
 
 ## License and citation
