@@ -12,7 +12,7 @@ from numba import njit
 
 
 @njit(cache=True)
-def _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT, RW):
+def _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT, RW, SIG, FAST):
     """-1 if some reading of r.w is smaller than w, else how many readings equal w
     (= elements of r's coset that fix the structure)."""
     n = m * a
@@ -21,12 +21,20 @@ def _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT, RW):
         for p in range(m):
             vsym[CM[r, p]] = LT[r, word[p]]
     else:
-        for f in range(n):
-            img[Rp[r, f]] = lab[f]
+        if FAST & 1:                     # no linked labels
+            for f in range(n):
+                img[Rp[r, f]] = lab[f]
+        else:
+            for f in range(n):
+                img[Rp[r, f]] = SIG[r, lab[f]]
         for p in range(m):
             s = 0
-            for t in range(a):
-                s += RW[t, img[p * a + t]]
+            if FAST & 2:                 # every label allowed everywhere: letters in base k
+                for t in range(a):
+                    s = s * k + img[p * a + t]
+            else:
+                for t in range(a):
+                    s += RW[t, img[p * a + t]]
             vsym[p] = s
     w0 = word[0]
     nsw = SW.shape[0]
@@ -55,7 +63,7 @@ def _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT, RW):
 @njit(cache=True)
 def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
                  store, out_words, out_cls, allowed, MU, ISP, CM, LT, gsz, degsum, want_deg, out_fix,
-                 cls_ptr, cls_ops, DIG, RW):
+                 cls_ptr, cls_ops, DIG, RW, SIG, FAST):
     # MU: letter maps mu = pi o nu for the reversal-type operation (inversion),
     # shape (nmu, q); nmu = 0 disables reversal pruning.
     q = symcnt.shape[0]
@@ -126,8 +134,14 @@ def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
                 if ok:
                     for p in range(m):
                         word[p] = A[p + 1]
-                        for tt in range(a):
-                            lab[p * a + tt] = DIG[A[p + 1], tt]
+                        if FAST & 2:
+                            s = A[p + 1]
+                            for tt in range(a - 1, -1, -1):
+                                lab[p * a + tt] = s % k
+                                s //= k
+                        else:
+                            for tt in range(a):
+                                lab[p * a + tt] = DIG[A[p + 1], tt]
                     for cl in range(nc):
                         alive[cl] = True
                     nalive = nc
@@ -139,7 +153,7 @@ def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
                                 break
                         if not need:
                             continue
-                        e = _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT, RW)
+                        e = _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT, RW, SIG, FAST)
                         if e >= 0:
                             erow[r] = e
                         else:
@@ -250,7 +264,7 @@ def torus_kernel(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
 @njit(cache=True)
 def torus_kernel_resume(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
                         out_words, out_cls, allowed, MU, ISP, CM, LT, out_fix,
-                        cls_ptr, cls_ops, DIG, RW, rem, A, P, S, ACT, NA, PEND, NP, ST):
+                        cls_ptr, cls_ops, DIG, RW, SIG, FAST, rem, A, P, S, ACT, NA, PEND, NP, ST):
     """Resumable version of torus_kernel for listing. Stops when out_words is full. Call again to
     continue. State is kept in rem, A, P, S, ACT, NA, PEND, NP and ST = (depth, nodes, phase),
     phase 0/1/2 = not started/paused/done. Returns (stored this call, nodes, done).
@@ -335,8 +349,14 @@ def torus_kernel_resume(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
                 if ok:
                     for p in range(m):
                         word[p] = A[p + 1]
-                        for tt in range(a):
-                            lab[p * a + tt] = DIG[A[p + 1], tt]
+                        if FAST & 2:
+                            s = A[p + 1]
+                            for tt in range(a - 1, -1, -1):
+                                lab[p * a + tt] = s % k
+                                s //= k
+                        else:
+                            for tt in range(a):
+                                lab[p * a + tt] = DIG[A[p + 1], tt]
                     for cl in range(nc):
                         alive[cl] = True
                     nalive = nc
@@ -348,7 +368,7 @@ def torus_kernel_resume(m, a, k, c, symcnt, SW, swtrans, Rp, cls_mask, counts,
                                 break
                         if not need:
                             continue
-                        e = _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT, RW)
+                        e = _rot_count(r, word, lab, m, a, k, Rp, SW, img, vsym, ISP, CM, LT, RW, SIG, FAST)
                         if e >= 0:
                             erow[r] = e
                         else:
@@ -507,7 +527,7 @@ def encode_letters(rows, RW):
     return v
 
 
-def product_tables(Rp, m, a, digits, weights):
+def product_tables(Rp, m, a, digits, weights, SIG=None):
     """For each rotation permutation of the form (p,t) -> (CM[p], tm[t]),
     return ISP=True, the column map CM and the letter table LT."""
     nr = Rp.shape[0]
@@ -523,18 +543,18 @@ def product_tables(Rp, m, a, digits, weights):
             ISP[r] = True
             CM[r] = cols[:, 0]
             newd = np.empty_like(digits)
-            newd[:, tr[0]] = digits
+            newd[:, tr[0]] = digits if SIG is None else SIG[r][digits]
             LT[r] = encode_letters(newd, weights)
     return ISP, CM, LT
 
 
-def reversal_maps(nu, digits, weights, SW):
+def reversal_maps(nu, digits, weights, SW, sig=None):
     """Letter tables for mu = nu and mu = pi o nu over all letterwise maps pi."""
     q_alpha = digits.shape[0]
     if nu is None:
         return np.zeros((0, q_alpha), dtype=np.int64)
     newd = np.empty_like(digits)
-    newd[:, nu] = digits
+    newd[:, nu] = digits if sig is None else sig[digits]
     NU = encode_letters(newd, weights)
     rows = [NU] + [SW[i][NU] for i in range(SW.shape[0])]
     return np.array(rows, dtype=np.int64)

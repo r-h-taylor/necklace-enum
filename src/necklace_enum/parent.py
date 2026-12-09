@@ -21,9 +21,15 @@ class Parent:
     allowed : sequence of sequences, optional
         For each basis site, the species allowed on it (names or indices).
         Default: every species on every site.
+    label_species : sequence, optional
+        The species each label stands for, one per label. Labels with the same species on
+        symmetry-equivalent sites (e.g. "Mg on site 1", "Mg on site 2") are then carried into
+        each other by the operations that move the sites, so atom counts can be fixed per site
+        without losing symmetry. Default: every label is its own species.
     """
 
-    def __init__(self, lattice, basis=((0.0, 0.0, 0.0),), species=2, allowed=None, eps=1e-6):
+    def __init__(self, lattice, basis=((0.0, 0.0, 0.0),), species=2, allowed=None, eps=1e-6,
+                 label_species=None):
         if isinstance(species, int):
             self.species = list(range(species))
         else:
@@ -40,6 +46,13 @@ class Parent:
         if len(allowed) != self.d:
             raise ValueError("allowed must have one entry per basis site")
         self.allowed = [frozenset(self._index(s) for s in a) for a in allowed]
+        self.label_species = list(range(self.k)) if label_species is None else list(label_species)
+        if len(self.label_species) != self.k:
+            raise ValueError("label_species needs one entry per label")
+        for a in self.allowed:
+            if len({self.label_species[l] for l in a}) != len(a):
+                raise ValueError("two labels allowed on one site stand for the same species")
+        self.site_species = [frozenset(self.label_species[l] for l in a) for a in self.allowed]
         self.eps = eps
         self.ops = self._space_group()
         self.rots, seen = [], set()
@@ -73,7 +86,7 @@ class Parent:
                         if np.allclose(f, np.round(f), atol=self.eps):
                             hit = (jj, np.round(f).astype(np.int64))
                             break
-                    if hit is None or self.allowed[hit[0]] != self.allowed[i]:
+                    if hit is None or self.site_species[hit[0]] != self.site_species[i]:
                         ok = False
                         break
                     pi.append(hit[0])
@@ -87,6 +100,19 @@ class Parent:
                 keys.add(key)
                 uniq.append((M, tau, pi, v))
         return uniq
+
+    def label_perm(self, op):
+        """Labels carried along by op = (M, tau, pi, v): the label for species s on site i becomes
+        the label for s on site pi[i]. Identity unless label_species links labels."""
+        pi = op[2]
+        sig = np.arange(self.k, dtype=np.int64)
+        for i, j in enumerate(pi):
+            for l in self.allowed[i]:
+                t = [l2 for l2 in self.allowed[j] if self.label_species[l2] == self.label_species[l]][0]
+                if sig[l] != l and sig[l] != t:
+                    raise ValueError("label_species links labels inconsistently")
+                sig[l] = t
+        return sig
 
     def __repr__(self):
         return f"Parent(d={self.d}, species={self.species}, {len(self.ops)} space-group operations)"

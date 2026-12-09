@@ -188,7 +188,7 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
             if q0.elems[t, 2] == 0:
                 full = np.concatenate([i * q0.n + tp[t] for i in range(d)])
                 track_perms.append(conj(full)[:A_].copy())
-        uni, index, members = [], {}, []
+        uni, index, members, sig_of = [], {}, [], {}
         for q in qs:
             mem = set()
             for op in _stabilizer_ops(P, q.H):
@@ -199,10 +199,24 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                 if key not in index:
                     index[key] = len(uni)
                     uni.append(pc)
+                    sig_of[key] = P.label_perm(op)       # labels carried along by the operation
                 mem.add(index[key])
             members.append(frozenset(mem))
+        before = [pc.tobytes() for pc in uni]
         nu, uni, members = split_reversal(uni, members, m, A_)
+        after = {pc.tobytes() for pc in uni}
+        gone = [key for key in before if key not in after]
+        sig_nu = sig_of[gone[0]] if nu is not None else None
         Rp = np.array(uni, dtype=np.int64) if uni else np.zeros((0, N), dtype=np.int64)
+        SIG = (np.array([sig_of[pc.tobytes()] for pc in uni], dtype=np.int64) if uni
+               else np.zeros((0, k), dtype=np.int64))
+        sigs = list(SIG) + ([sig_nu] if sig_nu is not None else [])
+        if any((sg != np.arange(k)).any() for sg in sigs):   # linked labels (Parent.label_species)
+            if label_exchange:
+                raise ValueError("label_exchange cannot be combined with linked labels (label_species)")
+            if conc is None or any((conc[sg] != conc).any() for sg in sigs):
+                raise ValueError("with linked labels (label_species) the composition must be given and "
+                                 "equal on symmetry-equivalent sites")
         classes = defaultdict(list)
         for q, mem in zip(qs, members):
             classes[mem].append(q)
@@ -228,7 +242,9 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
         for l in range(k):
             symcnt[:, l] = (digits == l).sum(1)
         allowed = np.ones(q_alpha, dtype=np.bool_)                       # every letter is allowed
-        ISP, CM, LT = product_tables(Rp, m, A_, digits, weights)
+        ISP, CM, LT = product_tables(Rp, m, A_, digits, weights, SIG)
+        FAST = ((1 if all((sg == np.arange(k)).all() for sg in SIG) else 0)          # no linked labels
+                | (2 if all(len(x) == k for x in allowed_at) else 0))               # letters = base k
         for c, lp in comps:
             sw, swt = [], []
             for tpr in [np.arange(A_)] + track_perms:
@@ -242,7 +258,7 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                     swt.append(bool(is_id_e))
             SW = np.array(sw, dtype=np.int64) if sw else np.zeros((0, q_alpha), dtype=np.int64)
             swtrans = np.array(swt, dtype=np.bool_)
-            MU = reversal_maps(nu, digits, weights, SW)
+            MU = reversal_maps(nu, digits, weights, SW, sig_nu)
             counts = np.zeros(len(keys), dtype=np.int64)
             # group order per class. The kernel sees m rotations x (SW + id) letterwise maps per
             # point op; scale takes lp up to the full label group LG
@@ -253,7 +269,7 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                 ns, nodes = torus_kernel(m, A_, k, c, symcnt, SW, swtrans, Rp, mask, counts,
                                          False, np.zeros((0, m), dtype=np.int64), np.zeros(0, dtype=np.int64),
                                          allowed, MU, ISP, CM, LT, gsz, degsum, stats is not None,
-                                         np.zeros(0, dtype=np.int64), cls_ptr, cls_ops, digits, weights)
+                                         np.zeros(0, dtype=np.int64), cls_ptr, cls_ops, digits, weights, SIG, FAST)
             else:
                 # kernel fills a fixed buffer, pauses, resumes
                 cap = max(LIST_BATCH, len(keys))
@@ -270,7 +286,7 @@ def _run(P: Parent, n, store, label_exchange, composition, include_incomplete, s
                 while not done:
                     ns, nodes, done = torus_kernel_resume(m, A_, k, c, symcnt, SW, swtrans, Rp, mask, counts,
                                                           ow, oc, allowed, MU, ISP, CM, LT, od,
-                                                          cls_ptr, cls_ops, digits, weights, *state)
+                                                          cls_ptr, cls_ops, digits, weights, SIG, FAST, *state)
                     if ns == 0:
                         continue
                     # letters -> labels -> site labels
